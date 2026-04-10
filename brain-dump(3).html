@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Brain Dump" />
+  <title>Brain Dump</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; background: #f6f4f0; font-family: 'Georgia', 'Times New Roman', serif; }
+    .screen { display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 40px 24px; background: #f6f4f0; }
+    .screen.active { display: flex; }
+    .screen-logo { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #a0a0c0; margin-bottom: 8px; }
+    .screen-title { font-size: 24px; font-weight: 400; color: #1a1a2e; letter-spacing: -0.5px; margin-bottom: 12px; }
+    .screen-desc { font-size: 14px; color: #666; line-height: 1.7; margin-bottom: 28px; text-align: center; max-width: 380px; font-style: italic; }
+    .screen-desc a { color: #1a1a2e; }
+    .field-label { width: 100%; max-width: 420px; font-size: 11px; color: #888; font-family: monospace; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; margin-top: 4px; }
+    .field-input { width: 100%; max-width: 420px; padding: 12px 16px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 14px; font-family: monospace; outline: none; margin-bottom: 14px; background: #fff; color: #222; }
+    .field-input:focus { border-color: #1a1a2e; }
+    .primary-btn { width: 100%; max-width: 420px; padding: 13px; background: #1a1a2e; color: #f6f4f0; border: none; border-radius: 8px; font-size: 14px; font-family: 'Georgia', serif; cursor: pointer; margin-bottom: 10px; }
+    .primary-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .secondary-btn { width: 100%; max-width: 420px; padding: 12px; background: #fff; color: #1a1a2e; border: 1.5px solid #1a1a2e; border-radius: 8px; font-size: 14px; font-family: 'Georgia', serif; cursor: pointer; margin-bottom: 10px; }
+    .screen-note { font-size: 11px; color: #aaa; font-family: monospace; text-align: center; max-width: 420px; line-height: 1.6; margin-top: 6px; }
+    .screen-error { color: #e8533a; font-size: 13px; font-family: monospace; margin-bottom: 14px; text-align: center; max-width: 420px; }
+    .step-block { width: 100%; max-width: 420px; background: #fff; border: 1.5px solid #e8e8e8; border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; font-size: 13px; line-height: 1.7; color: #444; }
+    .step-block strong { color: #1a1a2e; display: block; margin-bottom: 4px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; font-family: monospace; }
+    .step-block a { color: #1a1a2e; }
+    .step-num { display: inline-block; background: #1a1a2e; color: #f6f4f0; border-radius: 50%; width: 20px; height: 20px; text-align: center; line-height: 20px; font-size: 11px; font-family: monospace; margin-right: 8px; }
+    .header { background: #1a1a2e; color: #f6f4f0; padding: 28px 24px 22px; display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .header-label { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #a0a0c0; margin-bottom: 6px; }
+    .header-title { font-size: 26px; font-weight: 400; letter-spacing: -0.5px; }
+    .header-date { font-size: 13px; color: #a0a0c0; font-family: monospace; }
+    .main { max-width: 780px; margin: 0 auto; padding: 28px 20px; }
+    .sync-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-family: monospace; color: #aaa; margin-bottom: 18px; }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #ccc; flex-shrink: 0; }
+    .sync-dot.synced { background: #5a8a5a; }
+    .sync-dot.syncing { background: #d4900a; animation: blink 1s infinite; }
+    .sync-dot.error { background: #e8533a; }
+    @keyframes blink { 0%,100%{opacity:1}50%{opacity:.3} }
+    .carried-banner { background: #fff8ea; border: 1.5px solid #f0d080; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .carried-label { font-size: 12px; font-family: monospace; color: #d4900a; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+    .carried-desc { font-size: 13px; color: #555; }
+    .clear-btn { background: transparent; border: 1px solid #d4900a; border-radius: 6px; color: #d4900a; font-size: 12px; padding: 5px 12px; cursor: pointer; font-family: monospace; white-space: nowrap; }
+    .dump-intro { color: #555; font-size: 15px; line-height: 1.7; margin-bottom: 24px; font-style: italic; }
+    #dumpTextarea { width: 100%; min-height: 260px; background: #fff; border: 1.5px solid #ddd; border-radius: 10px; padding: 20px; font-size: 15px; line-height: 1.75; color: #222; font-family: 'Georgia', serif; resize: vertical; outline: none; transition: border-color 0.2s; }
+    #dumpTextarea:focus { border-color: #1a1a2e; }
+    .dump-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; gap: 12px; flex-wrap: wrap; }
+    .word-count { font-size: 12px; color: #999; font-family: monospace; }
+    #submitBtn { background: #1a1a2e; color: #f6f4f0; border: none; border-radius: 8px; padding: 12px 28px; font-size: 14px; font-family: 'Georgia', serif; letter-spacing: 0.5px; cursor: pointer; transition: background 0.2s; white-space: nowrap; }
+    #submitBtn:disabled { background: #ccc; cursor: not-allowed; }
+    .error-msg { margin-top: 16px; color: #e8533a; font-size: 13px; }
+    .summary-box { background: #1a1a2e; color: #f6f4f0; border-radius: 10px; padding: 18px 22px; margin-bottom: 16px; font-size: 14px; line-height: 1.6; font-style: italic; }
+    .progress-wrap { margin-bottom: 20px; }
+    .progress-meta { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 12px; color: #888; font-family: monospace; }
+    .progress-bar-bg { height: 4px; background: #e5e5e5; border-radius: 2px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: #5a8a5a; border-radius: 2px; transition: width 0.3s; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+    .filter-btn { padding: 5px 14px; border-radius: 20px; border: 1.5px solid #ddd; background: #fff; color: #555; font-size: 12px; cursor: pointer; font-family: monospace; letter-spacing: 0.5px; transition: all 0.15s; }
+    .filter-btn.active { border-color: #1a1a2e; background: #1a1a2e; color: #fff; }
+    .filter-divider { width: 1px; background: #ddd; margin: 0 4px; }
+    .urgency-group { margin-bottom: 28px; }
+    .urgency-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .urgency-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .urgency-label { font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase; font-family: monospace; font-weight: bold; }
+    .urgency-line { flex: 1; height: 1px; background: #e5e5e5; }
+    .urgency-count { font-size: 11px; color: #aaa; font-family: monospace; }
+    .task-list { display: flex; flex-direction: column; gap: 10px; }
+    .task-card { background: #fff; border: 1.5px solid #e8e8e8; border-radius: 10px; padding: 14px 16px; display: flex; gap: 14px; align-items: flex-start; transition: all 0.2s; }
+    .task-card.done { background: #f8f8f8; border-color: #e5e5e5; opacity: 0.55; }
+    .task-circle { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #ccc; background: transparent; flex-shrink: 0; margin-top: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; font-size: 11px; color: #fff; user-select: none; }
+    .task-body { flex: 1; }
+    .task-top { display: flex; align-items: flex-start; gap: 8px; }
+    .task-text { font-size: 14.5px; color: #1a1a2e; line-height: 1.5; flex: 1; }
+    .task-text.done-text { color: #999; text-decoration: line-through; }
+    .carried-tag { font-size: 10px; background: #fff8ea; color: #d4900a; border: 1px solid #f0d080; border-radius: 4px; padding: 2px 6px; font-family: monospace; white-space: nowrap; margin-top: 2px; flex-shrink: 0; }
+    .task-note { font-size: 12px; color: #888; font-style: italic; line-height: 1.5; margin-top: 6px; }
+    .task-cat { display: inline-block; margin-top: 8px; font-size: 10px; font-family: monospace; letter-spacing: 1px; padding: 2px 8px; border-radius: 20px; text-transform: uppercase; }
+    .actions-wrap { margin-top: 32px; padding-top: 24px; border-top: 1px solid #e5e5e5; }
+    .actions-note { font-size: 12px; color: #999; font-family: monospace; margin-bottom: 12px; text-align: center; }
+    .actions-row { display: flex; gap: 12px; }
+    .btn-outline { flex: 1; padding: 12px; background: #fff; border: 1.5px solid #1a1a2e; border-radius: 8px; color: #1a1a2e; font-size: 13px; font-family: 'Georgia', serif; cursor: pointer; }
+    .btn-dark { flex: 1; padding: 12px; background: #1a1a2e; border: none; border-radius: 8px; color: #f6f4f0; font-size: 13px; font-family: 'Georgia', serif; cursor: pointer; transition: background 0.3s; }
+    .btn-dark.copied { background: #5a8a5a; }
+    .empty-msg { color: #999; text-align: center; padding: 40px; font-style: italic; }
+    .gear-btn { position: fixed; bottom: 18px; right: 18px; width: 38px; height: 38px; background: #1a1a2e; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 17px; box-shadow: 0 2px 10px rgba(0,0,0,0.2); z-index: 100; }
+    #mainApp { display: none; }
+    code { font-size: 12px; background: #f0f0f0; padding: 2px 6px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="screen active" id="screenApiKey">
+  <div class="screen-logo">Daily Productivity</div>
+  <div class="screen-title">Brain Dump</div>
+  <div class="screen-desc">Let's get you set up. Enter your Anthropic API key to get started.<br><br><a href="https://console.anthropic.com/settings/keys" target="_blank">Get your API key →</a></div>
+  <div class="screen-error" id="apiKeyError" style="display:none;"></div>
+  <div class="field-label">Anthropic API Key</div>
+  <input class="field-input" type="password" id="inputApiKey" placeholder="sk-ant-..." autocomplete="off" />
+  <button class="primary-btn" onclick="saveApiKey()">Continue →</button>
+  <div class="screen-note">Stays on this device. Only used to call Claude.</div>
+</div>
+
+<div class="screen" id="screenGoogleInstructions">
+  <div class="screen-logo">Step 2 of 3 — Google Sync Setup</div>
+  <div class="screen-title">Connect Google Drive</div>
+  <div class="screen-desc">This takes about 5 minutes and you only do it once. Your tasks will then sync automatically between phone and computer.</div>
+  <div class="step-block"><strong><span class="step-num">1</span> Create a Google Cloud Project</strong>Go to <a href="https://console.cloud.google.com" target="_blank">console.cloud.google.com</a> → click <em>Select a project</em> at the top → <em>New Project</em> → name it "Brain Dump" → <em>Create</em>.</div>
+  <div class="step-block"><strong><span class="step-num">2</span> Enable Google Drive API</strong>In the top search bar type <em>Google Drive API</em> → click the result → click <em>Enable</em>.</div>
+  <div class="step-block"><strong><span class="step-num">3</span> Configure OAuth Consent Screen</strong>Go to <em>APIs &amp; Services → OAuth consent screen</em> → choose <em>External</em> → fill in app name ("Brain Dump") and your email → Save.</div>
+  <div class="step-block"><strong><span class="step-num">4</span> Create OAuth Credentials</strong>Go to <em>Credentials → Create Credentials → OAuth client ID</em> → choose <em>Web application</em> → under <em>Authorized JavaScript origins</em> add <code>null</code> → click <em>Save</em>.</div>
+  <div class="step-block"><strong><span class="step-num">5</span> Copy your Client ID</strong>You'll see a Client ID ending in <code>.apps.googleusercontent.com</code> — copy it.</div>
+  <button class="primary-btn" onclick="showScreen('screenGoogleClientId')">I have my Client ID →</button>
+  <button class="secondary-btn" onclick="skipGoogleSync()">Skip — use local storage only</button>
+</div>
+
+<div class="screen" id="screenGoogleClientId">
+  <div class="screen-logo">Step 3 of 3</div>
+  <div class="screen-title">Paste Your Client ID</div>
+  <div class="screen-desc">Paste the OAuth Client ID you just copied from Google Cloud Console.</div>
+  <div class="screen-error" id="clientIdError" style="display:none;"></div>
+  <div class="field-label">Google OAuth Client ID</div>
+  <input class="field-input" type="text" id="inputClientId" placeholder="123456789-abc....apps.googleusercontent.com" autocomplete="off" />
+  <button class="primary-btn" onclick="connectGoogle()">Connect Google Drive →</button>
+  <button class="secondary-btn" onclick="skipGoogleSync()">Skip for now</button>
+  <div class="screen-note">The app will ask you to sign in to Google. It only accesses one file: brain-dump-sync.json</div>
+</div>
+
+<div id="mainApp">
+  <div class="header">
+    <div>
+      <div class="header-label">Daily Productivity</div>
+      <div class="header-title">Brain Dump</div>
+    </div>
+    <div class="header-date" id="headerDate"></div>
+  </div>
+  <div class="main">
+    <div id="dumpView">
+      <div class="sync-badge"><div class="sync-dot" id="syncDot"></div><span id="syncText">loading...</span></div>
+      <div id="carriedBanner" class="carried-banner" style="display:none;">
+        <div><div class="carried-label" id="carriedLabel"></div><div class="carried-desc">Incomplete items from your last session will merge in automatically.</div></div>
+        <button class="clear-btn" onclick="clearCarried()">Clear</button>
+      </div>
+      <p class="dump-intro">Just start typing. Everything on your mind — tasks, follow-ups, ideas, worries, errands. Don't filter yourself. Hit submit when you're done.</p>
+      <textarea id="dumpTextarea" placeholder="e.g. Need to send termination letter for the MCI situation, follow up with Links treasurer report, check on the Sundeck duplex listing, call the trainer about next week..."></textarea>
+      <div class="dump-footer">
+        <span class="word-count" id="wordCount">0 words</span>
+        <button id="submitBtn" onclick="handleSubmit()" disabled>Build My To-Do List →</button>
+      </div>
+      <div class="error-msg" id="errorMsg" style="display:none;"></div>
+    </div>
+    <div id="resultsView" style="display:none;">
+      <div class="summary-box" id="summaryBox"></div>
+      <div class="progress-wrap">
+        <div class="progress-meta"><span id="progressText">0 of 0 done</span><span id="progressPct">0%</span></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+      <div class="filters" id="filtersRow"></div>
+      <div id="taskGroups"></div>
+      <div class="actions-wrap">
+        <div class="actions-note" id="actionsNote">Unchecked tasks carry over to your next dump.</div>
+        <div class="actions-row">
+          <button class="btn-outline" onclick="handleNewDump()">← New Dump & Save</button>
+          <button class="btn-dark" id="copyBtn" onclick="handleCopy()">Copy List</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="gear-btn" onclick="showSettingsMenu()">⚙️</div>
+</div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+const DRIVE_FILE = "brain-dump-sync.json";
+const CATEGORIES = {"Piedmont / MCI":"✈️","The Links":"🔗","Houston Enterprises":"🏠","Personal & Wellness":"🌿","Family & Social":"💛","Financial":"💼","Urgent / Follow-up":"🔥"};
+const UC = {HIGH:"#e8533a",MEDIUM:"#d4900a",LOW:"#5a8a5a"};
+const UB = {HIGH:"#fff1ee",MEDIUM:"#fff8ea",LOW:"#eef5ee"};
+const UL = {HIGH:"Do Today",MEDIUM:"This Week",LOW:"When You Can"};
+const SP = `You are Mia's personal productivity assistant. Mia works in HR/admin at Piedmont Airlines (MCI station), serves as Treasurer for the Greater Kansas City Chapter of The Links, Incorporated, and manages rental properties through Houston Enterprises. She also actively manages her personal wellness, fitness, finances, and a busy social/family life.
+
+When Mia does a brain dump:
+1. Parse everything — tasks, concerns, ideas, reminders, loose thoughts
+2. Incorporate carried-over incomplete tasks from previous days
+3. Organize into a prioritized to-do list
+4. Assign each item to the most relevant category
+5. Mark urgency: HIGH (today/ASAP), MEDIUM (this week), LOW (whenever)
+6. Rewrite vague thoughts into clear, actionable tasks
+
+Respond ONLY with valid JSON, no markdown, no preamble:
+{"summary":"1-2 sentence overview","tasks":[{"task":"Clear actionable description","category":"One of: Piedmont / MCI, The Links, Houston Enterprises, Personal & Wellness, Family & Social, Financial, Urgent / Follow-up","urgency":"HIGH or MEDIUM or LOW","note":"Optional next step or empty string","carriedOver":false}]}
+Set carriedOver:true for carried tasks. Sort HIGH then MEDIUM then LOW.`;
+
+let result=null,doneMap={},carried=[],fU="All",fC="All",gToken=null,fileId=null;
+const today=new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+
+window.addEventListener("DOMContentLoaded",()=>{
+  document.getElementById("headerDate").textContent=today;
+  document.getElementById("dumpTextarea").addEventListener("input",updateWC);
+  const key=localStorage.getItem("bd_apikey");
+  const cid=localStorage.getItem("bd_gclientid");
+  if(!key){showScreen("screenApiKey");return;}
+  showApp();
+  if(cid) initGoogle(cid);
+  else{loadLocal();setSS("error","local only — tap ⚙️ to add Google sync");}
+});
+
+function showScreen(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));const e=document.getElementById(id);if(e)e.classList.add("active");document.getElementById("mainApp").style.display="none";}
+function showApp(){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));document.getElementById("mainApp").style.display="block";}
+
+function saveApiKey(){
+  const k=document.getElementById("inputApiKey").value.trim();
+  const e=document.getElementById("apiKeyError");
+  if(!k.startsWith("sk-")){e.textContent="Should start with sk-ant-";e.style.display="block";return;}
+  e.style.display="none";
+  localStorage.setItem("bd_apikey",k);
+  const cid=localStorage.getItem("bd_gclientid");
+  if(cid){showApp();initGoogle(cid);}else showScreen("screenGoogleInstructions");
+}
+
+function skipGoogleSync(){localStorage.removeItem("bd_gclientid");showApp();loadLocal();setSS("error","local only — tap ⚙️ to add Google sync");}
+
+function connectGoogle(){
+  const cid=document.getElementById("inputClientId").value.trim();
+  const e=document.getElementById("clientIdError");
+  if(!cid.includes(".apps.googleusercontent.com")){e.textContent="Doesn't look like a valid Client ID";e.style.display="block";return;}
+  e.style.display="none";
+  localStorage.setItem("bd_gclientid",cid);
+  showApp();initGoogle(cid);
+}
+
+function initGoogle(cid){
+  setSS("syncing","connecting to Google...");
+  const try_=()=>{
+    if(typeof google==="undefined"||!google.accounts){setTimeout(try_,400);return;}
+    const tc=google.accounts.oauth2.initTokenClient({
+      client_id:cid,
+      scope:"https://www.googleapis.com/auth/drive.file",
+      callback:async(r)=>{
+        if(r.error){setSS("error","Google auth failed");loadLocal();updateBanner();updateWC();return;}
+        gToken=r.access_token;
+        await syncFromDrive();
+      }
+    });
+    tc.requestAccessToken({prompt:""});
+    window._gtc=tc;
+  };
+  try_();
+}
+
+async function syncFromDrive(){
+  setSS("syncing","syncing...");
+  try{
+    const s=await gf(`https://www.googleapis.com/drive/v3/files?q=name%3D%22${DRIVE_FILE}%22%20and%20trashed%3Dfalse&fields=files(id)`);
+    if(s.files&&s.files.length>0){
+      fileId=s.files[0].id;
+      const c=await gf(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`);
+      carried=c.carriedTasks||[];
+      localStorage.setItem("bd_carried",JSON.stringify(carried));
+    }else{await saveDrive([]);}
+    setSS("synced","synced with Google Drive ✓");
+  }catch(e){console.error(e);loadLocal();setSS("error","sync failed — using local");}
+  updateBanner();updateWC();
+}
+
+async function saveDrive(tasks){
+  localStorage.setItem("bd_carried",JSON.stringify(tasks));
+  if(!gToken) return;
+  setSS("syncing","saving...");
+  try{
+    const body=JSON.stringify({carriedTasks:tasks,updatedAt:new Date().toISOString()});
+    if(fileId){
+      await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,{method:"PATCH",headers:{"Authorization":`Bearer ${gToken}`,"Content-Type":"application/json"},body});
+    }else{
+      const fm=new FormData();
+      fm.append("metadata",new Blob([JSON.stringify({name:DRIVE_FILE,mimeType:"application/json"})],{type:"application/json"}));
+      fm.append("file",new Blob([body],{type:"application/json"}));
+      const r=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{"Authorization":`Bearer ${gToken}`},body:fm});
+      const d=await r.json();fileId=d.id;
+    }
+    setSS("synced","saved to Google Drive ✓");
+  }catch(e){console.error(e);setSS("error","saved locally only");}
+}
+
+async function gf(url){
+  const r=await fetch(url,{headers:{"Authorization":`Bearer ${gToken}`}});
+  if(r.status===401){if(window._gtc)window._gtc.requestAccessToken({prompt:""});throw new Error("Re-authenticating");}
+  return r.json();
+}
+
+function loadLocal(){try{const r=localStorage.getItem("bd_carried");if(r)carried=JSON.parse(r);}catch{}}
+function setSS(st,tx){const d=document.getElementById("syncDot"),s=document.getElementById("syncText");if(!d||!s)return;d.className="sync-dot "+st;s.textContent=tx;}
+function updateBanner(){const b=document.getElementById("carriedBanner"),l=document.getElementById("carriedLabel");if(!b)return;if(carried.length>0){b.style.display="flex";l.textContent=`↩ ${carried.length} task${carried.length!==1?"s":""} carried over`;}else b.style.display="none";}
+async function clearCarried(){carried=[];await saveDrive([]);updateBanner();updateWC();}
+function updateWC(){const d=document.getElementById("dumpTextarea").value.trim(),w=d?d.split(/\s+/).length:0;let t=`${w} ${w===1?"word":"words"}`;if(carried.length>0)t+=` · ${carried.length} carried`;document.getElementById("wordCount").textContent=t;document.getElementById("submitBtn").disabled=!d&&carried.length===0;}
+
+async function handleSubmit(){
+  const dump=document.getElementById("dumpTextarea").value.trim();
+  if(!dump&&carried.length===0)return;
+  const btn=document.getElementById("submitBtn");btn.disabled=true;btn.textContent="Organizing...";
+  document.getElementById("errorMsg").style.display="none";
+  const cs=carried.length>0?`\n\nCARRIED OVER:\n${carried.map(t=>`- ${t.task} [${t.category}]`).join("\n")}` :"";
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":localStorage.getItem("bd_apikey"),"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:2000,system:SP,messages:[{role:"user",content:`Today is ${today}. Brain dump:\n\n${dump||"(no new items)"}${cs}`}]})});
+    const data=await r.json();
+    if(data.error)throw new Error(data.error.message||"API error");
+    const raw=(data.content||[]).find(b=>b.type==="text")?.text||"";
+    if(!raw)throw new Error("Empty response");
+    const m=raw.match(/\{[\s\S]*\}/);if(!m)throw new Error("No JSON");
+    const p=JSON.parse(m[0]);if(!p.tasks||!Array.isArray(p.tasks))throw new Error("Bad format");
+    result=p;doneMap={};fU="All";fC="All";showResults();
+  }catch(e){const el=document.getElementById("errorMsg");el.textContent=`Error: ${e.message}. Try again.`;el.style.display="block";}
+  btn.disabled=false;btn.textContent="Build My To-Do List →";
+}
+
+function showResults(){
+  document.getElementById("dumpView").style.display="none";
+  document.getElementById("resultsView").style.display="block";
+  document.getElementById("summaryBox").textContent=result.summary;
+  document.getElementById("actionsNote").textContent=gToken?"Unchecked tasks carry over and sync across all your devices.":"Unchecked tasks carry over locally.";
+  renderFilters();renderTasks();updateProgress();
+}
+
+function renderFilters(){
+  const uc=[...new Set(result.tasks.map(t=>t.category))];
+  const row=document.getElementById("filtersRow");row.innerHTML="";
+  ["All","HIGH","MEDIUM","LOW"].forEach(u=>{const b=document.createElement("button");b.className="filter-btn"+(fU===u?" active":"");b.textContent=u==="All"?"All urgency":u;b.onclick=()=>{fU=u;renderFilters();renderTasks();};row.appendChild(b);});
+  const dv=document.createElement("div");dv.className="filter-divider";row.appendChild(dv);
+  ["All",...uc].forEach(c=>{const b=document.createElement("button");b.className="filter-btn"+(fC===c?" active":"");b.textContent=c==="All"?"All areas":`${CATEGORIES[c]||""} ${c}`;b.onclick=()=>{fC=c;renderFilters();renderTasks();};row.appendChild(b);});
+}
+
+function renderTasks(){
+  const all=result.tasks,fil=all.filter(t=>(fC==="All"||t.category===fC)&&(fU==="All"||t.urgency===fU));
+  const con=document.getElementById("taskGroups");con.innerHTML="";let any=false;
+  ["HIGH","MEDIUM","LOW"].forEach(u=>{
+    const tasks=fil.filter(t=>t.urgency===u);if(!tasks.length)return;any=true;
+    const g=document.createElement("div");g.className="urgency-group";
+    g.innerHTML=`<div class="urgency-header"><div class="urgency-dot" style="background:${UC[u]}"></div><span class="urgency-label" style="color:${UC[u]}">${UL[u]}</span><div class="urgency-line"></div><span class="urgency-count">${tasks.length} ${tasks.length===1?"task":"tasks"}</span></div>`;
+    const l=document.createElement("div");l.className="task-list";
+    tasks.forEach(t=>l.appendChild(mkCard(t,all.indexOf(t),u)));
+    g.appendChild(l);con.appendChild(g);
+  });
+  if(!any)con.innerHTML='<div class="empty-msg">No tasks match those filters.</div>';
+}
+
+function mkCard(task,idx,u){
+  const done=!!doneMap[idx];
+  const card=document.createElement("div");card.className="task-card"+(done?" done":"");card.id=`task-${idx}`;
+  const circ=document.createElement("div");circ.className="task-circle";circ.style.border=`2px solid ${done?UC[u]:"#ccc"}`;circ.style.background=done?UC[u]:"transparent";circ.textContent=done?"✓":"";circ.onclick=()=>toggleDone(idx,u);
+  const body=document.createElement("div");body.className="task-body";
+  const top=document.createElement("div");top.className="task-top";
+  const tx=document.createElement("div");tx.className="task-text"+(done?" done-text":"");tx.textContent=task.task;top.appendChild(tx);
+  if(task.carriedOver){const tg=document.createElement("span");tg.className="carried-tag";tg.textContent="↩ carried";top.appendChild(tg);}
+  body.appendChild(top);
+  if(task.note){const n=document.createElement("div");n.className="task-note";n.textContent=task.note;body.appendChild(n);}
+  const cat=document.createElement("div");cat.className="task-cat";cat.style.background=UB[u];cat.style.color=UC[u];cat.textContent=`${CATEGORIES[task.category]||""} ${task.category}`;body.appendChild(cat);
+  card.appendChild(circ);card.appendChild(body);return card;
+}
+
+function toggleDone(idx,u){doneMap[idx]=!doneMap[idx];const old=document.getElementById(`task-${idx}`);if(old)old.replaceWith(mkCard(result.tasks[idx],idx,u||result.tasks[idx].urgency));updateProgress();}
+function updateProgress(){const tot=result.tasks.length,done=Object.values(doneMap).filter(Boolean).length,pct=tot?Math.round(done/tot*100):0;document.getElementById("progressText").textContent=`${done} of ${tot} done`;document.getElementById("progressPct").textContent=`${pct}%`;document.getElementById("progressFill").style.width=`${pct}%`;}
+
+async function handleNewDump(){
+  if(result){const inc=result.tasks.filter((_,i)=>!doneMap[i]);carried=inc;await saveDrive(inc);}
+  result=null;doneMap={};
+  document.getElementById("dumpTextarea").value="";
+  document.getElementById("dumpView").style.display="block";
+  document.getElementById("resultsView").style.display="none";
+  document.getElementById("errorMsg").style.display="none";
+  updateBanner();updateWC();document.getElementById("dumpTextarea").focus();
+}
+
+function handleCopy(){
+  if(!result)return;
+  const lines=[`TO-DO LIST — ${today}`,`\n${result.summary}\n`];
+  [{u:"HIGH",l:"DO TODAY"},{u:"MEDIUM",l:"THIS WEEK"},{u:"LOW",l:"WHEN YOU CAN"}].forEach(({u,l})=>{
+    const tasks=result.tasks.filter(t=>t.urgency===u);if(!tasks.length)return;
+    lines.push(`\n── ${l} ──`);
+    tasks.forEach(t=>{const i=result.tasks.indexOf(t);lines.push(`${doneMap[i]?"✓":"☐"}  ${t.task}${t.carriedOver?" [carried over]":""}`);if(t.note)lines.push(`   → ${t.note}`);lines.push(`   [${t.category}]`);});
+  });
+  const txt=lines.join("\n");
+  navigator.clipboard.writeText(txt).catch(()=>{const ta=document.createElement("textarea");ta.value=txt;ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);ta.select();document.execCommand("copy");document.body.removeChild(ta);});
+  const btn=document.getElementById("copyBtn");btn.textContent="✓ Copied!";btn.classList.add("copied");setTimeout(()=>{btn.textContent="Copy List";btn.classList.remove("copied");},2500);
+}
+
+function showSettingsMenu(){
+  const cid=localStorage.getItem("bd_gclientid");
+  const opts=cid?"1) Re-authenticate Google\n2) Change API key\n3) Reconnect Google (new Client ID)\n\nType 1, 2, or 3:":"1) Change API key\n2) Set up Google sync\n\nType 1 or 2:";
+  const choice=prompt(opts);
+  if(!choice)return;
+  if(cid){
+    if(choice.trim()==="1"&&window._gtc)window._gtc.requestAccessToken({prompt:"consent"});
+    else if(choice.trim()==="2")showScreen("screenApiKey");
+    else if(choice.trim()==="3")showScreen("screenGoogleInstructions");
+  }else{
+    if(choice.trim()==="1")showScreen("screenApiKey");
+    else if(choice.trim()==="2")showScreen("screenGoogleInstructions");
+  }
+}
+</script>
+</body>
+</html>
